@@ -5,6 +5,7 @@ conform.setup({
         lua = { "stylua" },
         c = { "clang-format" },
         cpp = { "clang-format" },
+        objcpp = { "clang-format" },
         python = { "black" },
         fennel = { "fnlfmt" },
         rust = { "rustfmt" },
