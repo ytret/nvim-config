@@ -240,6 +240,11 @@ function M.setup(opts)
             ["alt-s"] = { fn = toggle_grep_sort, reuse = true, desc = "toggle path sorting" },
         },
     })
+    opts.grep_curbuf = vim.tbl_deep_extend("force", opts.grep_curbuf or {}, {
+        actions = {
+            ["ctrl-t"] = with_picked_tab(fzf_actions.file_edit),
+        },
+    })
     opts.lsp = vim.tbl_deep_extend("force", opts.lsp or {}, {
         jump1_action = lsp_file_edit_prefer_rel,
         actions = {
