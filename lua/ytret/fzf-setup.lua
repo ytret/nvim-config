@@ -230,6 +230,7 @@ function M.setup(opts)
         },
     })
     opts.grep = vim.tbl_deep_extend("force", opts.grep or {}, {
+        rg_opts = "--column --line-number --no-heading --color=always --smart-case --max-columns=4096 --engine=auto -e",
         fzf_opts = {
             ["--history"] = vim.fn.stdpath("data") .. "/fzf-lua-grep-history",
         },
