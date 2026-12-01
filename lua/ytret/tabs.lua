@@ -670,7 +670,7 @@ end
 vim.o.tabline = "%!v:lua.require'ytret.tabs'.tabline()"
 
 -- Statusline: buffer info on the left, the tab-local working directory and
--- the default ruler info on the right.
-vim.o.statusline = "%f %h%m%r%=%{v:lua.require'ytret.tabs'.twd_statusline(30)}  %l:%c %p%%"
+-- line, byte column, virtual column, and file percentage on the right.
+vim.o.statusline = "%f %h%m%r%=%{v:lua.require'ytret.tabs'.twd_statusline(30)}  %l:%c:%v %p%%"
 
 return M
