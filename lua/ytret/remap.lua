@@ -8,7 +8,7 @@ vim.keymap.set("n", "<C-d>", "<C-d>zz", { desc = "Scroll down half a page and ce
 vim.keymap.set("n", "n", "nzzzv", { desc = "Next search match and center" })
 vim.keymap.set("n", "N", "Nzzzv", { desc = "Previous search match and center" })
 vim.keymap.set("n", "Q", "<nop>", { desc = "Disable Ex mode" })
-vim.keymap.set("n", "<leader>go", function()
+vim.keymap.set({ "n", "x" }, "<leader>go", function()
     if vim.fn.executable("opengit") == 0 then
         vim.notify("opengit: executable not found in PATH", vim.log.levels.ERROR)
         return
@@ -18,7 +18,16 @@ vim.keymap.set("n", "<leader>go", function()
     local args = { "opengit" }
     local path = vim.api.nvim_buf_get_name(0)
     if vim.bo.buftype == "" and path ~= "" then
-        vim.list_extend(args, { "--line", tostring(vim.api.nvim_win_get_cursor(0)[1]), path })
+        local mode = vim.fn.mode()
+        local line = tostring(vim.api.nvim_win_get_cursor(0)[1])
+        if mode ~= "n" then
+            local region =
+                vim.fn.getregionpos(vim.fn.getpos("v"), vim.fn.getpos("."), { type = mode })
+            local first = region[1][1][2]
+            local last = region[#region][2][2]
+            line = first == last and tostring(first) or string.format("%d-%d", first, last)
+        end
+        vim.list_extend(args, { "--line", line, path })
     else
         table.insert(args, cwd)
     end
