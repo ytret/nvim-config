@@ -21,6 +21,7 @@ vim.api.nvim_create_autocmd("FileType", {
     pattern = {
         "c",
         "cpp",
+        "dts",
         "lua",
     },
     callback = function(_)
