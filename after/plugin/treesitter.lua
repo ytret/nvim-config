@@ -23,6 +23,7 @@ vim.api.nvim_create_autocmd("FileType", {
         "cpp",
         "dts",
         "lua",
+        "make",
     },
     callback = function(_)
         -- vim.wo[0][0] ???
