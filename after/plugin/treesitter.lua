@@ -19,11 +19,13 @@ vim.api.nvim_create_autocmd("FileType", {
 })
 vim.api.nvim_create_autocmd("FileType", {
     pattern = {
+        "bash",
         "c",
         "cpp",
         "dts",
         "lua",
         "make",
+        "sh",
     },
     callback = function(_)
         -- vim.wo[0][0] ???
