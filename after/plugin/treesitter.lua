@@ -1,17 +1,11 @@
-require("nvim-treesitter").setup({
-    ensure_installed = {
-        "bash",
-        "c",
-        "cpp",
-        "go",
-        "lua",
-        "python",
-        "rust",
-    },
-    auto_install = true,
-    highlight = {
-        enable = true,
-    },
+require("nvim-treesitter").install({
+    "bash",
+    "c",
+    "cpp",
+    "go",
+    "lua",
+    "python",
+    "rust",
 })
 
 vim.api.nvim_create_autocmd("FileType", {
