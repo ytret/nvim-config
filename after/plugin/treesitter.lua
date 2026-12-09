@@ -25,6 +25,7 @@ vim.api.nvim_create_autocmd("FileType", {
         "dts",
         "lua",
         "make",
+        "python",
         "sh",
     },
     callback = function(_)
