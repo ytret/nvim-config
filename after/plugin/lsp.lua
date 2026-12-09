@@ -245,6 +245,9 @@ vim.lsp.config("clangd", {
 vim.lsp.config("pylsp", {
     settings = {
         pylsp = {
+            signature = {
+                formatter = false,
+            },
             plugins = {
                 flake8 = {
                     enabled = true,
