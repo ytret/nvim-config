@@ -20,7 +20,7 @@
   "nvim-tree": { "branch": "master", "commit": "070da7873eb6d5dceafc6f479b76f79771fd52e9" },
   "nvim-treesitter-textobjects": { "branch": "main", "commit": "5c7b0263797dfd1bd6202f2b219f3b53a80b2187" },
   "plenary.nvim": { "branch": "master", "commit": "74b06c6c75e4eeb3108ec01852001636d85a932b" },
-  "render-markdown.nvim": { "branch": "main", "commit": "54380ca2a56c2b4d87e6225bcbd4acc9e2411392" },
+  "render-markdown.nvim": { "branch": "main", "commit": "402f581fc530e3d3d4097f4c09eacfddf35b6a47" },
   "rose-pine": { "branch": "main", "commit": "ff483051a47e27d84bdef47703538df1ed9f4a47" },
   "tokyonight": { "branch": "main", "commit": "d8e9ca64c0b8e574051f14bf1486ecd12b81de89" },
   "treesitter": { "branch": "main", "commit": "d3b72927d068ca6d30a7e2abf2eea660a14414a9" },
