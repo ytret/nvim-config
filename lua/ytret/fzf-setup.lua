@@ -166,6 +166,216 @@ local function lsp_file_edit_prefer_rel(selected, action_opts)
     end
 end
 
+local function symbol_picker_opts(prompt, cwd)
+    return {
+        cwd = cwd,
+        prompt = prompt,
+        previewer = "builtin",
+        _fmt = { from = function(entry) return (entry:gsub("\t.*$", "")) end },
+        fzf_opts = {
+            ["--delimiter"] = "\t",
+            ["--with-nth"] = "2..",
+            ["--multi"] = true,
+            ["--no-sort"] = true,
+        },
+        actions = {
+            ["enter"] = lsp_file_edit_prefer_rel,
+            ["ctrl-t"] = with_picked_tab(lsp_file_edit_prefer_rel),
+        },
+    }
+end
+
+function M.document_symbols()
+    local method = "textDocument/documentSymbol"
+    local bufnr = vim.api.nvim_get_current_buf()
+    if #vim.lsp.get_clients({ bufnr = bufnr, method = method }) == 0 then
+        vim.notify("LSP: no document symbol provider", vim.log.levels.INFO)
+        return
+    end
+
+    local win = vim.api.nvim_get_current_win()
+    local cwd = vim.fn.getcwd()
+    local tick = vim.api.nvim_buf_get_changedtick(bufnr)
+    local uri = vim.uri_from_bufnr(bufnr)
+    vim.lsp.buf_request_all(bufnr, method, { textDocument = { uri = uri } }, function(responses)
+        if
+            vim.api.nvim_get_current_win() ~= win
+            or vim.api.nvim_get_current_buf() ~= bufnr
+            or vim.api.nvim_buf_get_changedtick(bufnr) ~= tick
+        then
+            return
+        end
+
+        local icons = require("fzf-lua.config").globals["lsp.document_symbols"].symbol_icons
+        local symbols = require("ytret.symbols")
+        local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+        local entries = {}
+        local function append(branch, prefix, encoding)
+            for i, symbol in ipairs(branch) do
+                local last = i == #branch
+                local pos = symbol.selectionRange.start
+                local col =
+                    vim.str_byteindex(lines[pos.line + 1] or "", encoding, pos.character, false)
+                local kind = vim.lsp.protocol.SymbolKind[symbol.kind] or "Unknown"
+                local icon = icons[kind] and icons[kind] .. " " or ""
+                local label = ("%s%s[%s%s] %s"):format(
+                    prefix,
+                    last and "└─ " or "├─ ",
+                    icon,
+                    kind,
+                    (symbol.name:gsub("[%c]", " "))
+                )
+                table.insert(entries, ("%s:%d:%d:\t%s"):format(uri, pos.line + 1, col + 1, label))
+                if symbol.children then
+                    append(symbol.children, prefix .. (last and "   " or "│  "), encoding)
+                end
+            end
+        end
+
+        for id, response in vim.spairs(responses) do
+            local client = vim.lsp.get_client_by_id(id)
+            if client and type(response.result) == "table" then
+                append(symbols.document_tree(response.result), "", client.offset_encoding)
+            end
+        end
+        if #entries == 0 then
+            vim.notify("LSP: no document symbols found", vim.log.levels.INFO)
+            return
+        end
+        fzf_lua.fzf_exec(entries, symbol_picker_opts("Document Symbols> ", cwd))
+    end)
+end
+
+local function workspace_symbol_entries(responses, cwd)
+    local files = {}
+    for _, response in pairs(responses) do
+        local symbols = type(response.result) == "table" and response.result or {}
+        for _, symbol in ipairs(symbols) do
+            local uri = symbol.location.uri
+            local range = symbol.location.range
+            files[uri] = files[uri] or {}
+            table.insert(files[uri], {
+                symbol = symbol,
+                line = range and range.start.line + 1 or 1,
+                col = range and range.start.character + 1 or 1,
+            })
+        end
+    end
+
+    local entries = {}
+    for uri, locations in vim.spairs(files) do
+        table.sort(locations, function(a, b)
+            if a.line ~= b.line then
+                return a.line < b.line
+            end
+            if a.col ~= b.col then
+                return a.col < b.col
+            end
+            return a.symbol.name < b.symbol.name
+        end)
+
+        local path = vim.uri_to_fname(uri)
+        local label = (uri:match("^file://") and vim.fs.relpath(cwd, path)) or path
+        table.insert(entries, ("%s:1:1:\t%s"):format(uri, label:gsub("[%c]", " ")))
+        for i, location in ipairs(locations) do
+            local symbol = location.symbol
+            local branch = i == #locations and "└─ " or "├─ "
+            local container = symbol.containerName
+            local name = container and container ~= "" and (container .. " › " .. symbol.name)
+                or symbol.name
+            local kind = vim.lsp.protocol.SymbolKind[symbol.kind] or "Unknown"
+            table.insert(
+                entries,
+                ("%s:%d:%d:\t%s[%s] %s"):format(
+                    uri,
+                    location.line,
+                    location.col,
+                    branch,
+                    kind,
+                    (name:gsub("[%c]", " "))
+                )
+            )
+        end
+    end
+    return entries
+end
+
+local function workspace_symbols_picker(bufnr, cwd, query, live)
+    local method = "workspace/symbol"
+    local clients = vim.lsp.get_clients({ bufnr = bufnr, method = method })
+    if #clients == 0 then
+        vim.notify("LSP: no workspace symbol provider", vim.log.levels.INFO)
+        return
+    end
+
+    local stop_request
+    local function cancel_request()
+        if stop_request then
+            stop_request()
+            stop_request = nil
+        end
+    end
+
+    local function contents(search)
+        return function(write)
+            cancel_request()
+            local active, cancel = true, nil
+            stop_request = function()
+                active = false
+                if cancel then
+                    cancel()
+                end
+                write(nil)
+            end
+            -- fzf-lua can call the data producer from a fast event.
+            vim.schedule(function()
+                if not active then
+                    return
+                end
+                if #vim.lsp.get_clients({ bufnr = bufnr, method = method }) == 0 then
+                    cancel_request()
+                    return
+                end
+                cancel = vim.lsp.buf_request_all(
+                    bufnr,
+                    method,
+                    { query = search },
+                    function(results)
+                        if not active then
+                            return
+                        end
+                        stop_request = nil
+                        for _, entry in ipairs(workspace_symbol_entries(results, cwd)) do
+                            write(entry)
+                        end
+                        write(nil)
+                    end
+                )
+            end)
+        end
+    end
+
+    local opts = symbol_picker_opts("Workspace Symbols> ", cwd)
+    opts.exec_empty_query = true
+    opts.winopts = { on_close = cancel_request }
+    opts.actions["ctrl-g"] = {
+        fn = function() workspace_symbols_picker(bufnr, cwd, query, not live) end,
+        desc = live and "filter workspace results" or "search workspace live",
+    }
+    if live then
+        opts.query = query
+        return fzf_lua.fzf_live(function(args)
+            query = args[1] or ""
+            return contents(query)
+        end, opts)
+    end
+    return fzf_lua.fzf_exec(contents(query), opts)
+end
+
+function M.workspace_symbols()
+    return workspace_symbols_picker(vim.api.nvim_get_current_buf(), vim.fn.getcwd(), "", true)
+end
+
 function M.setup(opts)
     opts = opts or {}
     opts.fzf_colors = true

@@ -19,13 +19,18 @@ vim.keymap.set("n", "<M-f>", fzf.lsp_finder, { desc = "Find LSP locations" })
 vim.keymap.set(
     "n",
     "<leader>sw",
-    fzf.lsp_live_workspace_symbols,
+    function() require("ytret.fzf-setup").workspace_symbols() end,
     { desc = "Search workspace symbols" }
 )
 vim.keymap.set("n", "<leader>dw", fzf.lsp_workspace_diagnostics, { desc = "Workspace diagnostics" })
 
 -- LSP: buffer-scope
-vim.keymap.set("n", "<leader>sd", fzf.lsp_document_symbols, { desc = "Document symbols" })
+vim.keymap.set(
+    "n",
+    "<leader>sd",
+    function() require("ytret.fzf-setup").document_symbols() end,
+    { desc = "Document symbols" }
+)
 vim.keymap.set("n", "<leader>dd", fzf.lsp_document_diagnostics, { desc = "Document diagnostics" })
 
 -- LSP: cursor-scope
