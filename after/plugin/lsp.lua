@@ -252,6 +252,7 @@ vim.lsp.config("pylsp", {
                 flake8 = {
                     enabled = true,
                     maxLineLength = 100,
+                    extendIgnore = { "E203" },
                 },
                 pycodestyle = {
                     enabled = false,
