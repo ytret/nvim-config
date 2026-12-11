@@ -8,5 +8,6 @@ require("ytret.lazy")
 require("ytret.set")
 require("ytret.tabs")
 require("ytret.cwd")
+require("ytret.clipboard")
 
 pcall(require, "ytret.local-post")
