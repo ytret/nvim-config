@@ -82,6 +82,14 @@ vim.keymap.set("c", "<C-B>", "<Left>", { desc = "Move left on command line" })
 vim.keymap.set("c", "<C-D>", "<Delete>", { desc = "Delete character on command line" })
 vim.keymap.set("c", "<Esc>f", "<S-Right>", { desc = "Next word on command line" })
 vim.keymap.set("c", "<Esc>b", "<S-Left>", { desc = "Previous word on command line" })
+vim.keymap.set("c", "<M-d>", function()
+    local line = vim.fn.getcmdline()
+    local pos = vim.fn.getcmdpos()
+    if pos <= #line then
+        local word_end = vim.fn.matchend(line, [[\k\+\|$]], pos - 1)
+        vim.fn.setcmdline(line:sub(1, pos - 1) .. line:sub(word_end + 1), pos)
+    end
+end, { desc = "Delete next word on command line" })
 
 -- Delete a single char, not a whole indent level. By default <BS> eats a full
 -- 'softtabstop'/'shiftwidth' worth of indentation (see 'smarttab' + 'softtabstop').
