@@ -5,6 +5,7 @@ local max_lines = 1
 context.setup({
     enable = true,
     max_lines = max_lines,
+    multiline_threshold = 1,
     trim_scope = "inner",
     on_attach = function(buf)
         return vim.tbl_contains({
