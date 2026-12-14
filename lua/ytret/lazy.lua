@@ -58,9 +58,7 @@ require("lazy").setup({
     {
         "nvim-treesitter/nvim-treesitter-context",
         name = "treesitter-context",
-        opts = {
-            enable = false,
-        },
+        lazy = false,
     },
 
     -- LSP + autocomplete

@@ -23,6 +23,7 @@ Personal Neovim config (Lua), managed with **lazy.nvim**, tests run with
 | `lua/ytret/fzf-setup.lua` | fzf-lua config + custom actions (picked-window/tab open, files↔live_grep composition). |
 | `lua/ytret/neo-tree.lua` | neo-tree config: floating window, per-tab state, custom mappings. |
 | `after/plugin/*.lua` | Plugin setup that runs after plugins load (lsp, fzf, treesitter, neo-tree, conform, etc.). |
+| `after/plugin/treesitter-context.lua` | Treesitter Context settings, filetypes, and keymaps. |
 | `plugin/*.lua` | `autotheme.lua` (theme switching), `lastpos.lua` (restore cursor pos). |
 | `plugins/yt-window-picker/` | Local plugin (window picker), on `package.path` via lazy + tests. |
 | `ftplugin/` | `go.lua`, `info.vim`. |
@@ -113,6 +114,10 @@ details:
 
 ## Conventions
 
+- Keep `lua/ytret/lazy.lua` for lazy.nvim bootstrapping and plugin declarations.
+  Put each plugin's setup and settings in its own file under `after/plugin/`.
+- Define plugin callbacks and helper functions in the corresponding setup file
+  or a separate Lua module when they need to be shared.
 - **Commits**: short subject, `<file/area>: <what changed>`, e.g.
   `tabs.lua: fix ...`, `tests: tabs_spec.lua: add ...`. Implementation and its
   tests are usually committed as **separate** commits (impl first, then tests),

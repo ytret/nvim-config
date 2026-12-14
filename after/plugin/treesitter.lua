@@ -3,7 +3,9 @@ require("nvim-treesitter").install({
     "c",
     "cpp",
     "go",
+    "javascript",
     "lua",
+    "make",
     "python",
     "rust",
 })
