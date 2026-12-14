@@ -118,6 +118,11 @@ require("lazy").setup({
     -- Code editing
     { "mbbill/undotree" },
     {
+        "lukas-reineke/indent-blankline.nvim",
+        ft = "python",
+        config = function() require("ytret.indent-guides").setup() end,
+    },
+    {
         "nvim-treesitter/nvim-treesitter-textobjects",
         branch = "main",
         init = function() vim.g.no_plugin_maps = true end,
