@@ -152,6 +152,60 @@ local function switch_src_hdr(oth_win)
     vim.lsp.buf_request(0, "textDocument/switchSourceHeader", doc_id, handler)
 end
 
+---@param count integer
+local function jump_to_diagnostic(count)
+    local win = vim.api.nvim_get_current_win()
+    vim.diagnostic.jump({
+        count = count,
+        on_jump = function(_, bufnr)
+            if vim.api.nvim_get_current_win() ~= win or vim.api.nvim_get_current_buf() ~= bufnr then
+                return
+            end
+
+            local _, float =
+                vim.diagnostic.open_float({ bufnr = bufnr, scope = "cursor", focus = false })
+            if not float then
+                return
+            end
+
+            local config = vim.api.nvim_win_get_config(float)
+            if config.relative ~= "win" or config.win ~= win then
+                return
+            end
+
+            local scroll = vim.api.nvim_create_autocmd("WinScrolled", {
+                desc = "Keep the diagnostic float next to the cursor",
+                callback = function()
+                    if not vim.v.event[tostring(win)] then
+                        return
+                    end
+
+                    -- Neovim resolves cursor-relative coordinates when the float is positioned.
+                    vim.api.nvim_win_call(win, function()
+                        local placement = vim.lsp.util.make_floating_popup_options(
+                            config.width,
+                            config.height,
+                            { border = config.border }
+                        )
+                        vim.api.nvim_win_set_config(float, {
+                            relative = "cursor",
+                            anchor = placement.anchor,
+                            row = placement.row,
+                            col = placement.col,
+                            height = math.max(1, placement.height),
+                        })
+                    end)
+                end,
+            })
+            vim.api.nvim_create_autocmd("WinClosed", {
+                pattern = tostring(float),
+                once = true,
+                callback = function() vim.api.nvim_del_autocmd(scroll) end,
+            })
+        end,
+    })
+end
+
 vim.api.nvim_create_autocmd("LspAttach", {
     desc = "LSP actions",
     callback = function(args)
@@ -185,15 +239,10 @@ vim.api.nvim_create_autocmd("LspAttach", {
         vim.keymap.set(
             "n",
             "[d",
-            function() vim.diagnostic.jump({ count = -1, float = true }) end,
+            function() jump_to_diagnostic(-1) end,
             opts("Previous diagnostic")
         )
-        vim.keymap.set(
-            "n",
-            "]d",
-            function() vim.diagnostic.jump({ count = 1, float = true }) end,
-            opts("Next diagnostic")
-        )
+        vim.keymap.set("n", "]d", function() jump_to_diagnostic(1) end, opts("Next diagnostic"))
         vim.keymap.set("n", "<leader>vca", vim.lsp.buf.code_action, opts("Code action"))
         vim.keymap.set("n", "<leader>vrn", vim.lsp.buf.rename, opts("Rename symbol"))
         vim.keymap.set("i", "<C-h>", vim.lsp.buf.signature_help, opts("Signature help"))
