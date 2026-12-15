@@ -118,7 +118,6 @@ require("lazy").setup({
     {
         "shellRaining/hlchunk.nvim",
         ft = "python",
-        config = function() require("ytret.indent-guides").setup() end,
     },
     {
         "nvim-treesitter/nvim-treesitter-textobjects",
