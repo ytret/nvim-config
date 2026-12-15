@@ -2,6 +2,7 @@ local fzf = require("fzf-lua")
 
 -- Session/project-scope commands
 vim.keymap.set("n", "<M-p>", fzf.buffers, { desc = "Find buffers" })
+vim.keymap.set("n", "<M-o>", fzf.oldfiles, { desc = "Find recent files" })
 vim.keymap.set("n", "<C-p>", fzf.files, { desc = "Find files" })
 vim.keymap.set("n", "<leader>ps", fzf.live_grep, { desc = "Live grep project" })
 vim.keymap.set("n", "<leader>pr", fzf.resume, { desc = "Resume last picker" })
