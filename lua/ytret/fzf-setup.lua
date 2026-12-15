@@ -384,7 +384,7 @@ function M.setup(opts)
         fullscreen = true,
         preview = {
             layout = "flex",
-            flip_columns = 140,
+            flip_columns = 160,
             horizontal = "right:50%",
             vertical = "down:50%",
         },
