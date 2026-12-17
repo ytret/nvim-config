@@ -175,6 +175,9 @@ local function symbol_picker_opts(prompt, cwd)
         fzf_opts = {
             ["--delimiter"] = "\t",
             ["--with-nth"] = "2..",
+            -- Match the name field (or the path for a workspace file header).
+            ["--nth"] = "-1",
+            ["--tabstop"] = "1",
             ["--multi"] = true,
             ["--no-sort"] = true,
         },
@@ -183,6 +186,27 @@ local function symbol_picker_opts(prompt, cwd)
             ["ctrl-t"] = with_picked_tab(lsp_file_edit_prefer_rel),
         },
     }
+end
+
+local function filter_symbols(contents, opts)
+    local function open(query, match_labels, state)
+        local args = vim.deepcopy(opts)
+        args.query = query
+        if match_labels then
+            args.prompt = args.prompt:gsub("> $", " (Labels)> ")
+            args.fzf_opts["--nth"] = ".."
+        end
+        apply_winopts(args, state)
+        args.actions["alt-k"] = {
+            fn = function(_, action_opts)
+                open(action_opts.last_query, not match_labels, siphon_winopts())
+            end,
+            reuse = true,
+            desc = match_labels and "match symbol names" or "match symbol labels",
+        }
+        return fzf_lua.fzf_exec(contents, args)
+    end
+    return open(nil, false)
 end
 
 function M.document_symbols()
@@ -218,7 +242,7 @@ function M.document_symbols()
                     vim.str_byteindex(lines[pos.line + 1] or "", encoding, pos.character, false)
                 local kind = vim.lsp.protocol.SymbolKind[symbol.kind] or "Unknown"
                 local icon = icons[kind] and icons[kind] .. " " or ""
-                local label = ("%s%s[%s%s] %s"):format(
+                local label = ("%s%s[%s%s]\t%s"):format(
                     prefix,
                     last and "└─ " or "├─ ",
                     icon,
@@ -242,7 +266,7 @@ function M.document_symbols()
             vim.notify("LSP: no document symbols found", vim.log.levels.INFO)
             return
         end
-        fzf_lua.fzf_exec(entries, symbol_picker_opts("Document Symbols> ", cwd))
+        filter_symbols(entries, symbol_picker_opts("Document Symbols> ", cwd))
     end)
 end
 
@@ -281,18 +305,19 @@ local function workspace_symbol_entries(responses, cwd)
             local symbol = location.symbol
             local branch = i == #locations and "└─ " or "├─ "
             local container = symbol.containerName
-            local name = container and container ~= "" and (container .. " › " .. symbol.name)
-                or symbol.name
             local kind = vim.lsp.protocol.SymbolKind[symbol.kind] or "Unknown"
+            local label = ("%s[%s]"):format(branch, kind)
+            if container and container ~= "" then
+                label = label .. " " .. container:gsub("[%c]", " ") .. " ›"
+            end
             table.insert(
                 entries,
-                ("%s:%d:%d:\t%s[%s] %s"):format(
+                ("%s:%d:%d:\t%s\t%s"):format(
                     uri,
                     location.line,
                     location.col,
-                    branch,
-                    kind,
-                    (name:gsub("[%c]", " "))
+                    label,
+                    (symbol.name:gsub("[%c]", " "))
                 )
             )
         end
@@ -369,7 +394,7 @@ local function workspace_symbols_picker(bufnr, cwd, query, live)
             return contents(query)
         end, opts)
     end
-    return fzf_lua.fzf_exec(contents(query), opts)
+    return filter_symbols(contents(query), opts)
 end
 
 function M.workspace_symbols()
