@@ -1,6 +1,7 @@
 require("nvim-treesitter").install({
     "bash",
     "c",
+    "commonlisp",
     "cpp",
     "go",
     "javascript",
@@ -22,6 +23,7 @@ vim.api.nvim_create_autocmd("FileType", {
         "c",
         "cpp",
         "dts",
+        "lisp",
         "lua",
         "make",
         "python",
